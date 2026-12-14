@@ -17,7 +17,6 @@
           <span class="clock-time" id="liveClock">--:--</span>
           <span class="clock-date" id="todayDate">Loading...</span>
         </div>
-        <button class="btn btn-ghost btn-sm active-toggle" id="kbdToggle" onclick="toggleKeyboardMode()">⌨️ Kbd: Auto</button>
         <button class="btn btn-ghost btn-sm" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
       </div>
     </header>
@@ -127,12 +126,14 @@
 
   <!-- Custom On-Screen Keyboard -->
   <div class="kbd-dock" id="kbdDock" role="region" aria-label="On-screen keyboard">
-    <div class="kbd-topbar">
-      <div class="kbd-preview" id="kbdPreview">Tap a field to type</div>
-      <button class="btn btn-ghost btn-sm" onclick="kbdBackspace()">⌫ Clear Char</button>
-      <button class="btn btn-sm" onclick="closeKeyboard()">Done</button>
+    <div class="kbd-inner">
+      <div class="kbd-topbar">
+        <div class="kbd-preview" id="kbdPreview"></div>
+        <button type="button" class="btn btn-ghost" id="kbdClear" data-action="clear">Clear</button>
+        <button type="button" class="btn" data-action="done">Done</button>
+      </div>
+      <div class="kbd-keys" id="kbdKeys"></div>
     </div>
-    <div id="kbdKeys"></div>
   </div>
 
   <!-- Custom Time Picker Modal -->

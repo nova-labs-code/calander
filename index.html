@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Family Command Center</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="header-left">
+        <h1 id="greeting">Family Command Center</h1>
+      </div>
+      <div class="header-right">
+        <div class="clock-inline">
+          <span class="clock-time" id="liveClock">--:--</span>
+          <span class="clock-date" id="todayDate">Loading...</span>
+        </div>
+        <button class="btn btn-ghost btn-sm active-toggle" id="kbdToggle" onclick="toggleKeyboardMode()">⌨️ Kbd: Auto</button>
+        <button class="btn btn-ghost btn-sm" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="card">
+        <div class="cal-header">
+          <h2>📅 Calendar</h2>
+          <div class="cal-controls">
+            <button class="btn btn-ghost btn-sm" onclick="changeMonth(-1)">◀</button>
+            <button class="btn btn-ghost btn-sm" onclick="goToday()">Today</button>
+            <span class="cal-month-label" id="calMonthLabel">Month Year</span>
+            <button class="btn btn-ghost btn-sm" onclick="changeMonth(1)">▶</button>
+          </div>
+        </div>
+
+        <div class="cal-weekdays">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div class="cal-days" id="calDays"></div>
+      </section>
+
+      <section class="card">
+        <nav class="menu-bar" role="tablist">
+          <button class="menu-tab active" data-tab="events" onclick="switchTab('events')">
+            📅 Events <span class="tab-badge" id="badgeEvents">0</span>
+          </button>
+          <button class="menu-tab" data-tab="chores" onclick="switchTab('chores')">
+            ✅ Chores <span class="tab-badge" id="badgeChores">0</span>
+          </button>
+          <button class="menu-tab" data-tab="groceries" onclick="switchTab('groceries')">
+            🛒 Shop <span class="tab-badge" id="badgeGroceries">0</span>
+          </button>
+          <button class="menu-tab" data-tab="meals" onclick="switchTab('meals')">
+            🍽️ Meals
+          </button>
+          <button class="menu-tab" data-tab="notes" onclick="switchTab('notes')">
+            📌 Notes
+          </button>
+        </nav>
+
+        <div class="tab-panel active" id="panel-events">
+          <div class="panel-head">
+            <h3 id="selectedDateLabel">Selected Date</h3>
+          </div>
+          <div class="input-row">
+            <input type="text" id="eventTitle" placeholder="Add event..." data-touch-input="true" />
+            <button type="button" class="time-trigger" id="eventTimeBtn" onclick="openTimePicker()">17:00</button>
+            <select id="eventColor">
+              <option value="blue">Family</option>
+              <option value="green">Sports</option>
+              <option value="amber">School</option>
+              <option value="purple">Medical</option>
+            </select>
+            <button class="btn" onclick="addEvent()">Add</button>
+          </div>
+          <ul class="item-list" id="dayEventsList"></ul>
+        </div>
+
+        <div class="tab-panel" id="panel-chores">
+          <div class="panel-head">
+            <h3>Chores &amp; Tasks</h3>
+            <span class="tag" id="choreStats">0 / 0 done</span>
+          </div>
+          <div class="input-row">
+            <input type="text" id="choreInput" placeholder="Add chore..." data-touch-input="true" />
+            <select id="choreAssignee">
+              <option value="Everyone">Everyone</option>
+              <option value="Kids">Kids</option>
+              <option value="Parents">Parents</option>
+            </select>
+            <button class="btn" onclick="addChore()">Add</button>
+          </div>
+          <ul class="item-list" id="choresList"></ul>
+        </div>
+
+        <div class="tab-panel" id="panel-groceries">
+          <div class="panel-head">
+            <h3>Grocery List</h3>
+            <button class="btn btn-ghost btn-sm" onclick="clearCheckedGroceries()">Clear Done</button>
+          </div>
+          <div class="input-row">
+            <input type="text" id="groceryInput" placeholder="Add item..." data-touch-input="true" />
+            <select id="groceryCat">
+              <option value="Produce">Produce</option>
+              <option value="Fridge">Fridge</option>
+              <option value="Pantry">Pantry</option>
+              <option value="Home">Home</option>
+            </select>
+            <button class="btn" onclick="addGrocery()">Add</button>
+          </div>
+          <ul class="item-list" id="groceriesList"></ul>
+        </div>
+
+        <div class="tab-panel" id="panel-meals">
+          <div class="panel-head"><h3>Weekly Dinners</h3></div>
+          <div class="meal-grid" id="mealGrid"></div>
+        </div>
+
+        <div class="tab-panel" id="panel-notes">
+          <div class="panel-head"><h3>Family Notes</h3></div>
+          <textarea id="familyNotes" data-touch-input="true"></textarea>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Custom On-Screen Keyboard -->
+  <div class="kbd-dock" id="kbdDock" role="region" aria-label="On-screen keyboard">
+    <div class="kbd-topbar">
+      <div class="kbd-preview" id="kbdPreview">Tap a field to type</div>
+      <button class="btn btn-ghost btn-sm" onclick="kbdBackspace()">⌫ Clear Char</button>
+      <button class="btn btn-sm" onclick="closeKeyboard()">Done</button>
+    </div>
+    <div id="kbdKeys"></div>
+  </div>
+
+  <!-- Custom Time Picker Modal -->
+  <div class="modal-backdrop" id="timeModal" onclick="if(event.target===this) closeTimePicker()">
+    <div class="time-modal">
+      <div class="time-modal-head">
+        <span>🕒 Select Time</span>
+        <button class="btn btn-ghost btn-sm" id="fmtToggle" onclick="toggleClockFormat()">24h</button>
+      </div>
+      <div class="time-wheels">
+        <div class="wheel-col">
+          <button class="btn btn-ghost btn-sm" onclick="stepHour(1)">▲</button>
+          <div class="wheel-val" id="tpHour">17</div>
+          <button class="btn btn-ghost btn-sm" onclick="stepHour(-1)">▼</button>
+        </div>
+        <div class="wheel-sep">:</div>
+        <div class="wheel-col">
+          <button class="btn btn-ghost btn-sm" onclick="stepMinute(5)">▲</button>
+          <div class="wheel-val" id="tpMin">00</div>
+          <button class="btn btn-ghost btn-sm" onclick="stepMinute(-5)">▼</button>
+        </div>
+        <div class="wheel-col" id="ampmCol">
+          <button class="btn btn-ghost btn-sm" onclick="toggleAmPm()">▲</button>
+          <div class="wheel-val" id="tpAmPm" style="font-size:1.1rem; padding:14px 10px;">PM</div>
+          <button class="btn btn-ghost btn-sm" onclick="toggleAmPm()">▼</button>
+        </div>
+      </div>
+      <div class="time-presets">
+        <button class="btn btn-ghost btn-sm" onclick="setTimePreset(8, 0)">8:00 AM</button>
+        <button class="btn btn-ghost btn-sm" onclick="setTimePreset(12, 0)">12:00 PM</button>
+        <button class="btn btn-ghost btn-sm" onclick="setTimePreset(17, 0)">5:00 PM</button>
+        <button class="btn btn-ghost btn-sm" onclick="setTimePreset(18, 0)">6:00 PM</button>
+        <button class="btn btn-ghost btn-sm" onclick="setTimePreset(18, 30)">6:30 PM</button>
+        <button class="btn btn-ghost btn-sm" onclick="setTimePreset(19, 0)">7:00 PM</button>
+      </div>
+      <div class="time-actions">
+        <button class="btn btn-ghost btn-sm" onclick="closeTimePicker()">Cancel</button>
+        <button class="btn btn-sm" onclick="applyTimePicker()">Set Time</button>
+      </div>
+    </div>
+  </div>
+  <script src="script.js" defer></script>
+</body>
+</html>

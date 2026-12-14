@@ -1,4 +1,4 @@
-    const STORAGE_KEY = 'familyCommandCenterDeviceV1';
+const STORAGE_KEY = 'familyCommandCenterDeviceV1';
     const THEME_KEY = 'familyCommandTheme';
 
     function applyTheme(theme) {
@@ -40,11 +40,11 @@
     updateClock();
     setInterval(updateClock, 15000);
 
-    // Custom On-Screen Keyboard Logic
-    let kbdAuto = true;
+    // Custom On-Screen Keyboard Logic (always on)
     let kbdShift = false;
     let kbdSymbols = false;
     let activeInput = null;
+    let clearArmed = false;
 
     const alphaRows = [
       ['q','w','e','r','t','y','u','i','o','p'],
@@ -54,73 +54,83 @@
     const symRows = [
       ['1','2','3','4','5','6','7','8','9','0'],
       ['@','#','$','%','&','-','+','/','?'],
-      ['SHIFT','!',':',';',"'",',','.','(',')','BKSP']
+      ['!',':',';',"'",'"','(',')','BKSP']
     ];
 
-    function toggleKeyboardMode() {
-      kbdAuto = !kbdAuto;
-      const btn = document.getElementById('kbdToggle');
-      btn.textContent = kbdAuto ? '⌨️ Kbd: Auto' : '⌨️ Kbd: Off';
-      btn.classList.toggle('active-toggle', kbdAuto);
-      if (!kbdAuto) closeKeyboard();
+    const kbdDock = document.getElementById('kbdDock');
+
+    function keyButton(label, attrs, cls = '') {
+      return `<button type="button" class="key ${cls}" ${attrs}>${label}</button>`;
+    }
+
+    function charKey(ch, label = ch, cls = '') {
+      const safe = ch.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      return keyButton(label, `data-key="${safe}"`, cls);
     }
 
     function renderKeyboardKeys() {
-      const wrap = document.getElementById('kbdKeys');
       const rows = kbdSymbols ? symRows : alphaRows;
       const rowClasses = ['row-top', 'row-mid', 'row-bot'];
+      const html = rows.map((row, i) => `<div class="kbd-row ${rowClasses[i]}">${row.map(k => {
+        if (k === 'SHIFT') return keyButton('⇧', 'data-action="shift" aria-label="Shift"', kbdShift ? 'wide accent' : 'wide');
+        if (k === 'BKSP') return keyButton('⌫', 'data-action="backspace" aria-label="Backspace"', 'wide');
+        return charKey(!kbdSymbols && kbdShift ? k.toUpperCase() : k);
+      }).join('')}</div>`).join('');
 
-      const keysHtml = rows.map((row, idx) => {
-        const cls = rowClasses[idx] || '';
-        const btns = row.map(k => {
-          if (k === 'SHIFT') {
-            return `<button type="button" class="key ${kbdShift ? 'accent' : ''}" onclick="toggleShift()">⇧</button>`;
-          }
-          if (k === 'BKSP') {
-            return `<button type="button" class="key" onclick="kbdBackspace()">⌫</button>`;
-          }
-          const label = (!kbdSymbols && kbdShift) ? k.toUpperCase() : k;
-          return `<button type="button" class="key" onclick="kbdInsert('${label.replace(/'/g, "\\'")}')">${label}</button>`;
-        }).join('');
-        return `<div class="kbd-row ${cls}">${btns}</div>`;
-      }).join('');
+      const isNotes = activeInput && activeInput.tagName === 'TEXTAREA';
+      document.getElementById('kbdKeys').innerHTML = html + `<div class="kbd-row">
+        ${keyButton(kbdSymbols ? 'ABC' : '?123', 'data-action="symbols"', 'wide')}
+        ${charKey(',')}
+        ${charKey(' ', 'space', 'space')}
+        ${charKey('.')}
+        ${keyButton(isNotes ? 'New line' : 'Enter', 'data-action="enter"', 'wide accent')}
+      </div>`;
+    }
 
-      const bottomRow = `
-        <div class="kbd-row row-space">
-          <button type="button" class="key" onclick="toggleSymbols()">${kbdSymbols ? 'ABC' : '?123'}</button>
-          <button type="button" class="key" onclick="kbdInsert(',')">,</button>
-          <button type="button" class="key" onclick="kbdInsert(' ')">SPACE</button>
-          <button type="button" class="key" onclick="kbdInsert('.')">.</button>
-          <button type="button" class="key accent" onclick="kbdEnter()">ENTER</button>
-        </div>
-      `;
-      wrap.innerHTML = keysHtml + bottomRow;
+    function updatePreview() {
+      if (!activeInput) return;
+      const el = document.getElementById('kbdPreview');
+      const text = activeInput.value.split('\n').pop();
+      el.textContent = text || activeInput.placeholder || 'Type here';
+      el.classList.toggle('empty', !text);
+    }
+
+    function resetClear() {
+      clearArmed = false;
+      document.getElementById('kbdClear').textContent = 'Clear';
     }
 
     function openKeyboard(el) {
-      if (!kbdAuto) return;
       if (activeInput) activeInput.classList.remove('focused-field');
       activeInput = el;
-      activeInput.classList.add('focused-field');
-      document.getElementById('kbdPreview').textContent = activeInput.value || activeInput.placeholder || 'Typing...';
-      document.getElementById('kbdDock').classList.add('open');
+      el.classList.add('focused-field');
+      kbdShift = el.value === '';
+      kbdSymbols = false;
+      resetClear();
       renderKeyboardKeys();
+      updatePreview();
+      kbdDock.classList.add('open');
     }
 
     function closeKeyboard() {
-      if (activeInput) activeInput.classList.remove('focused-field');
+      const el = activeInput;
       activeInput = null;
-      document.getElementById('kbdDock').classList.remove('open');
+      kbdDock.classList.remove('open');
+      if (el) {
+        el.classList.remove('focused-field');
+        el.blur();
+      }
     }
 
-    function toggleShift() { kbdShift = !kbdShift; renderKeyboardKeys(); }
-    function toggleSymbols() { kbdSymbols = !kbdSymbols; renderKeyboardKeys(); }
+    // Replace the selection (or insert at the cursor)
+    function editText(text, start, end) {
+      activeInput.setRangeText(text, start, end, 'end');
+      activeInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 
     function kbdInsert(ch) {
       if (!activeInput) return;
-      activeInput.value = (activeInput.value || '') + ch;
-      activeInput.dispatchEvent(new Event('input', { bubbles: true }));
-      document.getElementById('kbdPreview').textContent = activeInput.value;
+      editText(ch, activeInput.selectionStart, activeInput.selectionEnd);
       if (kbdShift && !kbdSymbols) {
         kbdShift = false;
         renderKeyboardKeys();
@@ -129,9 +139,22 @@
 
     function kbdBackspace() {
       if (!activeInput) return;
-      activeInput.value = (activeInput.value || '').slice(0, -1);
-      activeInput.dispatchEvent(new Event('input', { bubbles: true }));
-      document.getElementById('kbdPreview').textContent = activeInput.value || '(empty)';
+      let start = activeInput.selectionStart;
+      const end = activeInput.selectionEnd;
+      if (start === end) start = Math.max(0, start - 1);
+      editText('', start, end);
+    }
+
+    function kbdClear() {
+      if (!activeInput) return;
+      // Family notes can be long, so ask for a second tap
+      if (activeInput.tagName === 'TEXTAREA' && activeInput.value && !clearArmed) {
+        clearArmed = true;
+        document.getElementById('kbdClear').textContent = 'Tap again';
+        return;
+      }
+      resetClear();
+      editText('', 0, activeInput.value.length);
     }
 
     function kbdEnter() {
@@ -143,16 +166,53 @@
       if (activeInput.id === 'eventTitle') addEvent();
       if (activeInput.id === 'choreInput') addChore();
       if (activeInput.id === 'groceryInput') addGrocery();
-      document.getElementById('kbdPreview').textContent = '';
+      closeKeyboard();
     }
 
+    // Keep the cursor in the field while tapping the keyboard
+    kbdDock.addEventListener('pointerdown', e => e.preventDefault());
+
+    kbdDock.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const { key, action } = btn.dataset;
+      if (action !== 'clear') resetClear();
+      if (key !== undefined) kbdInsert(key);
+      else if (action === 'shift') { kbdShift = !kbdShift; renderKeyboardKeys(); }
+      else if (action === 'symbols') { kbdSymbols = !kbdSymbols; renderKeyboardKeys(); }
+      else if (action === 'backspace') kbdBackspace();
+      else if (action === 'clear') kbdClear();
+      else if (action === 'enter') kbdEnter();
+      else if (action === 'done') closeKeyboard();
+    });
+
+    document.addEventListener('focusin', e => {
+      if (e.target.matches('[data-touch-input="true"]')) openKeyboard(e.target);
+    });
+
+    // Close when tapping anywhere else
+    document.addEventListener('pointerdown', e => {
+      if (activeInput && !e.target.closest('#kbdDock, [data-touch-input="true"]')) closeKeyboard();
+    });
+
+    document.addEventListener('input', e => {
+      if (e.target === activeInput) updatePreview();
+    });
+
+    // Physical keyboards
+    document.addEventListener('keydown', e => {
+      if (!activeInput) return;
+      if (e.key === 'Escape' || e.key === 'Tab') closeKeyboard();
+      else if (e.key === 'Enter' && !e.isComposing && activeInput.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        kbdEnter();
+      }
+    });
+
+    // inputmode="none" stops the device's own keyboard from popping up
     function bindTouchInputs() {
       document.querySelectorAll('[data-touch-input="true"]').forEach(el => {
-        el.addEventListener('pointerdown', (e) => {
-          if (!kbdAuto) return;
-          e.preventDefault();
-          openKeyboard(el);
-        });
+        el.setAttribute('inputmode', 'none');
       });
     }
 
@@ -285,7 +345,9 @@
         [5, 19, 'Juneteenth'],
         [6, 4, 'Independence Day'],
         [10, 11, 'Veterans Day'],
-        [11, 25, 'Christmas Day']
+        [11, 24, 'Christmas Eve'],
+        [11, 25, 'Christmas Day'],
+        [11, 31, "New Year's Eve"],
       ];
 
       for (const [month, day, name] of federalFixed) {
@@ -301,9 +363,6 @@
       add(nthWeekdayOfMonth(year, 8, 1, 1), 'Labor Day', 'holiday');
       add(nthWeekdayOfMonth(year, 9, 1, 2), "Columbus / Indigenous Peoples' Day", 'holiday');
       add(nthWeekdayOfMonth(year, 10, 4, 4), 'Thanksgiving Day', 'holiday');
-
-      add(new Date(year, 11, 24), 'Christmas Eve', 'eve');
-      add(new Date(year, 11, 31), "New Year's Eve", 'eve');
 
       add(new Date(year, 1, 2), 'Groundhog Day', 'holiday');
       add(new Date(year, 1, 14), "Valentine's Day", 'holiday');

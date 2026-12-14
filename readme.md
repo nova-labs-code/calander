@@ -1,1 +1,1 @@
-***This is a open source project you can help us get this up and running***
+**Help us build a better calendar! This is an open-source project, and every contribution brings us one step closer to launch.**

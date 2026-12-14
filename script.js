@@ -285,7 +285,9 @@
         [5, 19, 'Juneteenth'],
         [6, 4, 'Independence Day'],
         [10, 11, 'Veterans Day'],
-        [11, 25, 'Christmas Day']
+        [11, 24, 'Christmas Eve'],
+        [11, 25, 'Christmas Day'],
+        [11, 31, "New Year's Eve"],
       ];
 
       for (const [month, day, name] of federalFixed) {
@@ -301,9 +303,6 @@
       add(nthWeekdayOfMonth(year, 8, 1, 1), 'Labor Day', 'holiday');
       add(nthWeekdayOfMonth(year, 9, 1, 2), "Columbus / Indigenous Peoples' Day", 'holiday');
       add(nthWeekdayOfMonth(year, 10, 4, 4), 'Thanksgiving Day', 'holiday');
-
-      add(new Date(year, 11, 24), 'Christmas Eve', 'eve');
-      add(new Date(year, 11, 31), "New Year's Eve", 'eve');
 
       add(new Date(year, 1, 2), 'Groundhog Day', 'holiday');
       add(new Date(year, 1, 14), "Valentine's Day", 'holiday');
